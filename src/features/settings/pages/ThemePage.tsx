@@ -35,7 +35,7 @@ export default function ThemePage() {
             <div className="flex items-center gap-3">
               <span className="size-8 rounded-full bg-primary" aria-hidden="true" />
               <div>
-                <p className="m-0 text-sm font-semibold">Coachify</p>
+                <p className="m-0 text-sm font-semibold">Classly</p>
                 <p className="m-0 text-xs text-muted-foreground">Colors &amp; layout preview</p>
               </div>
             </div>
