@@ -77,8 +77,10 @@ export const attachmentUrl = (a: ActivityAttachment) => a.url || `${STORAGE_BASE
 /** Sent back = still pending AND the admin left a remark (cleared when the teacher edits it). */
 export const isSentBack = (a: Pick<ActivityRecord, 'is_admin_approved' | 'admin_feedback'>) => !a.is_admin_approved && !!a.admin_feedback
 
-export async function fetchMyStudents(): Promise<Option[]> {
-  const res = await axios.get<{ data: (Option & { has_teacher?: boolean })[] }>(`${API_BASE_URL}/teachers/students`, { headers: auth() })
+export async function fetchMyStudents(teacherId?: number): Promise<Option[]> {
+  const params: Record<string, string> = {}
+  if (teacherId) params.teacher_id = String(teacherId)
+  const res = await axios.get<{ data: (Option & { has_teacher?: boolean })[] }>(`${API_BASE_URL}/teachers/students`, { headers: auth(), params })
   return (res.data?.data || []).map((s) => ({ id: s.id, name: s.name, has_teacher: s.has_teacher }))
 }
 

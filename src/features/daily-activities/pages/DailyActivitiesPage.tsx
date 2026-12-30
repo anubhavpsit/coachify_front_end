@@ -46,9 +46,24 @@ export default function DailyActivitiesPage() {
   const [preview, setPreview] = useState<ActivityAttachment | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
-  const students = useAsync(() => fetchMyStudents().catch((e) => (console.error('Error loading students:', e), [])), [])
+  // For staff: students come scoped to the selected teacher. For teachers/admins: own students.
+  const students = useAsync(
+    () => isStaff
+      ? (teacherId ? fetchMyStudents(teacherId).catch((e) => (console.error('Error loading students:', e), [])) : Promise.resolve([]))
+      : fetchMyStudents().catch((e) => (console.error('Error loading students:', e), [])),
+    [isStaff, teacherId],
+  )
   const catalog = useAsync(() => fetchClassesAndSubjects().catch((e) => (console.error('Error loading classes/subjects:', e), { classes: [], subjects: [] })), [])
   const teachersList = useAsync(() => (isStaff ? fetchTeachersForActivity().catch((e) => (console.error('Error loading teachers:', e), [])) : Promise.resolve([])), [isStaff])
+
+  // Bumped when staff changes teacher so the entry form resets.
+  const [formResetKey, setFormResetKey] = useState(0)
+
+  const handleTeacherChange = (next: number | '') => {
+    if (next === teacherId) return
+    setTeacherId(next)
+    setFormResetKey((k) => k + 1)
+  }
 
   useBeforeUnload(dirty.student || dirty.batch)
   const onStudentDirty = useCallback((d: boolean) => setDirty((s) => (s.student === d ? s : { ...s, student: d })), [])
@@ -98,7 +113,7 @@ export default function DailyActivitiesPage() {
               id="staff-teacher-select"
               className="max-w-xs"
               value={teacherId}
-              onChange={(e) => setTeacherId(e.target.value ? Number(e.target.value) : '')}
+              onChange={(e) => handleTeacherChange(e.target.value ? Number(e.target.value) : '')}
               disabled={teachersList.loading}
             >
               <option value="">{teachersList.loading ? 'Loading teachers…' : 'Select teacher'}</option>
@@ -118,6 +133,7 @@ export default function DailyActivitiesPage() {
           <StudentEntriesTab
             date={date}
             refreshKey={refreshKey}
+            formResetKey={formResetKey}
             students={students.data ?? []}
             studentsLoading={students.loading}
             canDeleteAttachments={canDeleteAttachments}

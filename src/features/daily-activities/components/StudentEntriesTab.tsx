@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFieldArray, useForm, type FieldErrors } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { CircleAlert, Plus, Save } from 'lucide-react'
+import { CircleAlert, Plus, Save, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import ErrorState from '@/components/common/ErrorState'
@@ -29,6 +29,8 @@ interface Props {
   date: string
   /** Bumped after a whole-class save so this day's list picks up the new entries. */
   refreshKey: number
+  /** Bumped when staff switches teacher — resets the form to a blank entry. */
+  formResetKey?: number
   students: Option[]
   studentsLoading: boolean
   canDeleteAttachments: boolean
@@ -43,7 +45,7 @@ interface Props {
 type Meta = { review: Pick<ActivityRecord, 'is_admin_approved' | 'admin_feedback'>; attachments: ActivityAttachment[] }
 
 /** "Individual students": one card per student, all saved together for the chosen day. */
-export default function StudentEntriesTab({ date, refreshKey, students, studentsLoading, canDeleteAttachments, isStaff, teacherId, onPreview, onDirtyChange }: Props) {
+export default function StudentEntriesTab({ date, refreshKey, formResetKey, students, studentsLoading, canDeleteAttachments, isStaff, teacherId, onPreview, onDirtyChange }: Props) {
   const dateOk = !dateProblem(date)
   const saved = useAsync(() => fetchActivitiesFor(date, todayISO()), [date, refreshKey], { enabled: dateOk })
   const form = useForm<EntriesValues>({ resolver: zodResolver(entriesSchema), defaultValues: { entries: [blankEntry()] }, mode: 'onTouched' })
@@ -82,6 +84,18 @@ export default function StudentEntriesTab({ date, refreshKey, students, students
     records.forEach((r) => loadSubjects(r.student_id))
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a new day's data arrives
   }, [saved.data])
+
+  // When staff switches teacher, reset to a blank form (the student list changed completely).
+  const prevFormResetKey = useRef(formResetKey)
+  useEffect(() => {
+    if (formResetKey === prevFormResetKey.current) return
+    prevFormResetKey.current = formResetKey
+    form.reset({ entries: [blankEntry()] })
+    setMeta({})
+    setFormError(null)
+    requested.current.clear()
+    setSubjects({})
+  }, [formResetKey, form])
 
   const entryPath = (i: number) => `entries.${i}` as const
 
@@ -215,6 +229,14 @@ export default function StudentEntriesTab({ date, refreshKey, students, students
       setDeletingAttachment(null)
     }
   }
+
+  if (isStaff && !teacherId)
+    return (
+      <Alert>
+        <UserRound aria-hidden="true" />
+        <AlertDescription>Select a teacher above to load their students and start logging.</AlertDescription>
+      </Alert>
+    )
 
   if (!dateOk) return null
   if (saved.error) return <ErrorState title="Couldn't load this day's activities." onRetry={saved.reload} />
