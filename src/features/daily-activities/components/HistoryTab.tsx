@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, ClipboardList, NotebookPen, PencilLine } from 'lucide-react'
+import { BookOpen, ClipboardList, NotebookPen, PencilLine, UserRound } from 'lucide-react'
 import { toast } from 'sonner'
 import EmptyState from '@/components/common/EmptyState'
 import ErrorState from '@/components/common/ErrorState'
@@ -55,6 +55,11 @@ function HistoryItem({ act, onPreview, onEdit, onStatus }: { act: ActivityRecord
             <span className="text-sm font-semibold text-foreground">{act.student?.name ?? '-'}</span>
             <Badge variant="soft">{act.subject?.subject ?? '-'}</Badge>
             <span className="text-xs text-muted-foreground">{formatDate(act.activity_date)}</span>
+            {act.created_by && (
+              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                <UserRound className="size-3.5" aria-hidden="true" /> {act.created_by.name}
+              </span>
+            )}
             <span className="ml-auto">
               <ReviewBadge review={act} />
             </span>

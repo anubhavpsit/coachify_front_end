@@ -76,6 +76,11 @@ function ApprovalCard(p: Props) {
             <UserRound className="size-3.5" aria-hidden="true" /> {a.teacher.name}
           </span>
         )}
+        {a.created_by && a.created_by.id !== a.teacher?.id && (
+          <span className="inline-flex items-center gap-1 text-xs text-warning-foreground bg-warning/15 rounded px-1.5 py-0.5">
+            <UserRound className="size-3.5" aria-hidden="true" /> Logged by {a.created_by.name}
+          </span>
+        )}
         <span className="ml-auto">
           <ReviewBadge review={a} />
         </span>

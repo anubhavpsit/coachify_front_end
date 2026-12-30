@@ -93,7 +93,7 @@ export default function AppRoutes() {
           <Route path={R.ENQUIRIES} element={<Guard anyOf={[P.ENQUIRIES_VIEW, P.ENQUIRIES_MANAGE]}><EnquiriesPage /></Guard>} />
 
           <Route path={R.TEACHERS} element={<Guard anyOf={[P.TEACHERS_VIEW, P.TEACHERS_MANAGE]} orRoles={['student']}><TeachersPage /></Guard>} />
-          <Route path={R.TEACHER_DAILY_ACTIVITIES} element={<DailyActivitiesPage />} />
+          <Route path={R.TEACHER_DAILY_ACTIVITIES} element={<Guard anyOf={[P.DAILY_ACTIVITIES_MANAGE]} orRoles={['teacher', 'coaching_admin']}><DailyActivitiesPage /></Guard>} />
           <Route path={R.STAFF} element={<Guard anyOf={[P.STAFF_MANAGE]}><StaffPage /></Guard>} />
 
           <Route path={R.STUDENTS} element={<Guard anyOf={[P.STUDENTS_VIEW, P.STUDENTS_MANAGE]} orRoles={['teacher']}><StudentsPage /></Guard>} />

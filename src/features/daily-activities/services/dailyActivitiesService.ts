@@ -39,6 +39,8 @@ export type ActivityRecord = {
   attachments?: ActivityAttachment[]
   is_admin_approved?: boolean
   admin_feedback?: string | null
+  created_by?: { id: number; name: string } | null
+  updated_by?: { id: number; name: string } | null
 }
 
 /** Body item of POST /daily-activities (keys exactly as legacy). */

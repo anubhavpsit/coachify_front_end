@@ -96,7 +96,7 @@ export const NAV_GROUPS: NavGroup[] = [
         to: ROUTES.TEACHER_DAILY_ACTIVITIES,
         label: 'Daily Activities',
         icon: CalendarCheck2,
-        visible: (p) => p.hasRole(ROLES.TEACHER),
+        visible: (p) => p.hasRole(ROLES.TEACHER) || p.can(P.DAILY_ACTIVITIES_MANAGE),
       },
       {
         to: ROUTES.ASSESSMENTS,

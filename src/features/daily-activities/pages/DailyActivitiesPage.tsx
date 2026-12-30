@@ -10,6 +10,7 @@ import { ROLES } from '@/constants/roles'
 import { useAsync } from '@/hooks/useAsync'
 import { useBeforeUnload } from '@/hooks/useBeforeUnload'
 import { usePermission } from '@/permissions'
+import { PERMISSIONS as P } from '@/permissions/keys'
 import ClassTab from '../components/ClassTab'
 import DateBar from '../components/DateBar'
 import HistoryTab from '../components/HistoryTab'
@@ -27,8 +28,8 @@ const isMode = (v: string | null): v is Mode => v === 'student' || v === 'batch'
  */
 export default function DailyActivitiesPage() {
   const [params] = useSearchParams()
-  const { hasRole } = usePermission()
-  const canDeleteAttachments = hasRole(ROLES.COACHING_ADMIN)
+  const { hasRole, can } = usePermission()
+  const canDeleteAttachments = hasRole(ROLES.COACHING_ADMIN) || can(P.DAILY_ACTIVITIES_MANAGE)
 
   const [mode, setMode] = useState<Mode>(() => (isMode(params.get('mode')) ? (params.get('mode') as Mode) : 'student'))
   const initialHistoryDate = (() => {

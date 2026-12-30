@@ -46,6 +46,7 @@ export type ReviewActivity = {
   attachments?: ReviewAttachment[]
   student_notification?: ActivityNotification | null
   teacher_notification?: ActivityNotification | null
+  created_by?: { id: number; name: string } | null
 }
 
 export type BulkResult = { approved?: number; attachments_approved?: number; students_notified?: number; awaiting_teacher?: number }

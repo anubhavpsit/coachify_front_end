@@ -36,6 +36,7 @@ export const PERMISSIONS = {
   ASSESSMENTS_VIEW: 'assessments.view',
   ASSESSMENTS_MANAGE: 'assessments.manage',
   ASSESSMENTS_GRADE: 'assessments.grade',
+  DAILY_ACTIVITIES_MANAGE: 'daily_activities.manage',
   DAILY_ACTIVITIES_APPROVE: 'daily_activities.approve',
   GENERATED_CONTENT_APPROVE: 'generated_content.approve',
   CONTENT_LIBRARY_MANAGE: 'content_library.manage',
