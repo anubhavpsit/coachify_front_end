@@ -19,12 +19,14 @@ interface Props {
   classes: Option[]
   subjects: SubjectOption[]
   loading: boolean
+  /** Staff only: teacher on whose behalf activities are logged. */
+  teacherId?: number | ''
   onDirtyChange: (dirty: boolean) => void
   onSaved: () => void
 }
 
 /** "Whole class": the same lesson for every student of a class who takes the subject. */
-export default function ClassTab({ date, classes, subjects, loading, onDirtyChange, onSaved }: Props) {
+export default function ClassTab({ date, classes, subjects, loading, teacherId, onDirtyChange, onSaved }: Props) {
   const form = useForm<BatchValues>({ resolver: zodResolver(batchSchema), defaultValues: batchDefaults(), mode: 'onTouched' })
   const [formError, setFormError] = useState<string | null>(null)
   const [subjectId, files] = useWatch({ control: form.control, name: ['subject_id', 'files'] })
@@ -36,7 +38,9 @@ export default function ClassTab({ date, classes, subjects, loading, onDirtyChan
     if (dateErr) return
     setFormError(null)
     try {
-      const message = await saveBatch(toBatchPayload(values, date), values.files)
+      const payload = toBatchPayload(values, date)
+      if (teacherId) payload.teacher_id = teacherId
+      const message = await saveBatch(payload, values.files)
       toast.success(message || 'Batch activity saved successfully!')
       form.reset(batchDefaults())
       onSaved()

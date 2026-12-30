@@ -6,7 +6,7 @@ const auth = () => ({ Authorization: `Bearer ${localStorage.getItem('authToken')
 const STORAGE_BASE = import.meta.env.VITE_STORAGE_BASE_URL ?? 'http://coachify.local/storage'
 
 export type HomeworkStatus = 'not_done' | 'partial' | 'done'
-export type Option = { id: number; name: string }
+export type Option = { id: number; name: string; has_teacher?: boolean }
 export type SubjectOption = { id: number; subject: string }
 
 export type ActivityAttachment = {
@@ -66,6 +66,8 @@ export type BatchPayload = {
   notes: string | null
   homework: string | null
   activity_date: string | undefined
+  /** Staff only: log activities on behalf of this teacher. */
+  teacher_id?: number
 }
 
 export type CatalogItem = { id: number; tenant_id: number; subject_id: number; name: string; chapter_id?: number | null }
@@ -76,8 +78,13 @@ export const attachmentUrl = (a: ActivityAttachment) => a.url || `${STORAGE_BASE
 export const isSentBack = (a: Pick<ActivityRecord, 'is_admin_approved' | 'admin_feedback'>) => !a.is_admin_approved && !!a.admin_feedback
 
 export async function fetchMyStudents(): Promise<Option[]> {
-  const res = await axios.get<{ data: Option[] }>(`${API_BASE_URL}/teachers/students`, { headers: auth() })
-  return (res.data?.data || []).map((s) => ({ id: s.id, name: s.name }))
+  const res = await axios.get<{ data: (Option & { has_teacher?: boolean })[] }>(`${API_BASE_URL}/teachers/students`, { headers: auth() })
+  return (res.data?.data || []).map((s) => ({ id: s.id, name: s.name, has_teacher: s.has_teacher }))
+}
+
+export async function fetchTeachersForActivity(): Promise<Option[]> {
+  const res = await axios.get<{ data: Option[] }>(`${API_BASE_URL}/teachers`, { headers: auth() })
+  return (res.data?.data || []).map((t) => ({ id: t.id, name: t.name }))
 }
 
 export async function fetchClassesAndSubjects(): Promise<{ classes: Option[]; subjects: SubjectOption[] }> {
@@ -109,8 +116,10 @@ export async function fetchActivitiesFor(date: string, today: string): Promise<A
   return res.data?.data || []
 }
 
-export async function saveActivities(activities: ActivityPayload[]): Promise<ActivityRecord[]> {
-  const res = await axios.post(`${API_BASE_URL}/daily-activities`, { activities }, { headers: auth() })
+export async function saveActivities(activities: ActivityPayload[], teacherId?: number): Promise<ActivityRecord[]> {
+  const body: Record<string, unknown> = { activities }
+  if (teacherId) body.teacher_id = teacherId
+  const res = await axios.post(`${API_BASE_URL}/daily-activities`, body, { headers: auth() })
   return res.data?.data || []
 }
 
@@ -140,8 +149,8 @@ export async function saveBatch(payload: BatchPayload, files: File[]): Promise<s
     if (payload.topic_id) fd.append('topic_id', String(payload.topic_id))
     if (payload.notes) fd.append('notes', payload.notes)
     if (payload.homework) fd.append('homework', payload.homework)
-    // Legacy omitted the date here, so a back-dated class entry with files landed on today.
     if (payload.activity_date) fd.append('activity_date', payload.activity_date)
+    if (payload.teacher_id) fd.append('teacher_id', String(payload.teacher_id))
     files.forEach((f) => fd.append('attachments[]', f))
     const res = await axios.post(`${API_BASE_URL}/daily-activities/batch`, fd, { headers: { ...auth(), 'Content-Type': 'multipart/form-data' } })
     return res.data?.message

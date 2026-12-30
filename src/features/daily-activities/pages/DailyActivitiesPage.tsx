@@ -6,6 +6,7 @@ import AttachmentPreviewModal from '@/components/common/AttachmentPreviewModal'
 import ConfirmDialog from '@/components/common/ConfirmDialog'
 import PageHeader from '@/components/common/PageHeader'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { NativeSelect } from '@/components/ui/native-select'
 import { ROLES } from '@/constants/roles'
 import { useAsync } from '@/hooks/useAsync'
 import { useBeforeUnload } from '@/hooks/useBeforeUnload'
@@ -16,7 +17,7 @@ import DateBar from '../components/DateBar'
 import HistoryTab from '../components/HistoryTab'
 import StudentEntriesTab from '../components/StudentEntriesTab'
 import { todayISO } from '../schemas/activityForm'
-import { attachmentUrl, fetchClassesAndSubjects, fetchMyStudents, type ActivityAttachment } from '../services/dailyActivitiesService'
+import { attachmentUrl, fetchClassesAndSubjects, fetchMyStudents, fetchTeachersForActivity, type ActivityAttachment } from '../services/dailyActivitiesService'
 
 type Mode = 'student' | 'batch' | 'history'
 const isMode = (v: string | null): v is Mode => v === 'student' || v === 'batch' || v === 'history'
@@ -30,6 +31,9 @@ export default function DailyActivitiesPage() {
   const [params] = useSearchParams()
   const { hasRole, can } = usePermission()
   const canDeleteAttachments = hasRole(ROLES.COACHING_ADMIN) || can(P.DAILY_ACTIVITIES_MANAGE)
+  // Staff (not coaching_admin) with daily_activities.manage must pick a teacher to log on behalf of.
+  const isStaff = can(P.DAILY_ACTIVITIES_MANAGE) && !hasRole(ROLES.COACHING_ADMIN)
+  const [teacherId, setTeacherId] = useState<number | ''>('')
 
   const [mode, setMode] = useState<Mode>(() => (isMode(params.get('mode')) ? (params.get('mode') as Mode) : 'student'))
   const initialHistoryDate = (() => {
@@ -44,6 +48,7 @@ export default function DailyActivitiesPage() {
 
   const students = useAsync(() => fetchMyStudents().catch((e) => (console.error('Error loading students:', e), [])), [])
   const catalog = useAsync(() => fetchClassesAndSubjects().catch((e) => (console.error('Error loading classes/subjects:', e), { classes: [], subjects: [] })), [])
+  const teachersList = useAsync(() => (isStaff ? fetchTeachersForActivity().catch((e) => (console.error('Error loading teachers:', e), [])) : Promise.resolve([])), [isStaff])
 
   useBeforeUnload(dirty.student || dirty.batch)
   const onStudentDirty = useCallback((d: boolean) => setDirty((s) => (s.student === d ? s : { ...s, student: d })), [])
@@ -84,6 +89,28 @@ export default function DailyActivitiesPage() {
         </TabsList>
         <p className="m-0 -mt-1 text-sm text-muted-foreground">{descriptions[mode]}</p>
 
+        {isStaff && (
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="staff-teacher-select" className="text-sm font-medium">
+              Log on behalf of teacher <span className="text-destructive">*</span>
+            </label>
+            <NativeSelect
+              id="staff-teacher-select"
+              className="max-w-xs"
+              value={teacherId}
+              onChange={(e) => setTeacherId(e.target.value ? Number(e.target.value) : '')}
+              disabled={teachersList.loading}
+            >
+              <option value="">{teachersList.loading ? 'Loading teachers…' : 'Select teacher'}</option>
+              {(teachersList.data ?? []).map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </NativeSelect>
+          </div>
+        )}
+
         {mode !== 'history' && <DateBar value={date} onChange={requestDate} note={mode === 'batch' ? 'applies to every student in the class' : 'applies to all entries below'} />}
 
         {/* forceMount keeps unsaved work when switching tabs. */}
@@ -94,6 +121,8 @@ export default function DailyActivitiesPage() {
             students={students.data ?? []}
             studentsLoading={students.loading}
             canDeleteAttachments={canDeleteAttachments}
+            isStaff={isStaff}
+            teacherId={isStaff ? teacherId : undefined}
             onPreview={setPreview}
             onDirtyChange={onStudentDirty}
           />
@@ -104,6 +133,7 @@ export default function DailyActivitiesPage() {
             classes={catalog.data?.classes ?? []}
             subjects={catalog.data?.subjects ?? []}
             loading={catalog.loading}
+            teacherId={isStaff ? teacherId : undefined}
             onDirtyChange={onBatchDirty}
             onSaved={() => !dirty.student && setRefreshKey((k) => k + 1)}
           />

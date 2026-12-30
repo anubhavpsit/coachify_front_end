@@ -24,6 +24,8 @@ interface Props {
   review: Pick<ActivityRecord, 'is_admin_approved' | 'admin_feedback'> | null
   attachments: ActivityAttachment[]
   canDeleteAttachments: boolean
+  /** Undefined = not staff / no check needed. False = student has no teacher assigned. */
+  hasTeacher?: boolean
   uploading: boolean
   deletingAttachmentId: number | null
   disabled: boolean
@@ -54,6 +56,7 @@ export default function EntryCard(p: Props) {
         <CardTitle className="min-w-0 flex-1 truncate">{student ? student.name : 'New entry'}</CardTitle>
         <div className="flex flex-wrap items-center gap-1.5">
           {id && p.review && <ReviewBadge review={p.review} />}
+          {p.hasTeacher === false && studentId !== '' && <Badge variant="warning">No teacher assigned yet</Badge>}
           {!id ? <Badge variant="secondary">Not saved</Badge> : dirty ? <Badge variant="warning">Unsaved changes</Badge> : null}
           <IconAction label={`Copy entry ${index + 1} for another student`} onClick={p.onDuplicate}>
             <Copy aria-hidden="true" />

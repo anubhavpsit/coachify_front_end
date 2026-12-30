@@ -32,6 +32,10 @@ interface Props {
   students: Option[]
   studentsLoading: boolean
   canDeleteAttachments: boolean
+  /** True when the authenticated user is a staff member (not coaching_admin). */
+  isStaff?: boolean
+  /** Teacher on whose behalf staff is logging. Sent as teacher_id in the payload. */
+  teacherId?: number | ''
   onPreview: (a: ActivityAttachment) => void
   onDirtyChange: (dirty: boolean) => void
 }
@@ -39,7 +43,7 @@ interface Props {
 type Meta = { review: Pick<ActivityRecord, 'is_admin_approved' | 'admin_feedback'>; attachments: ActivityAttachment[] }
 
 /** "Individual students": one card per student, all saved together for the chosen day. */
-export default function StudentEntriesTab({ date, refreshKey, students, studentsLoading, canDeleteAttachments, onPreview, onDirtyChange }: Props) {
+export default function StudentEntriesTab({ date, refreshKey, students, studentsLoading, canDeleteAttachments, isStaff, teacherId, onPreview, onDirtyChange }: Props) {
   const dateOk = !dateProblem(date)
   const saved = useAsync(() => fetchActivitiesFor(date, todayISO()), [date, refreshKey], { enabled: dateOk })
   const form = useForm<EntriesValues>({ resolver: zodResolver(entriesSchema), defaultValues: { entries: [blankEntry()] }, mode: 'onTouched' })
@@ -117,7 +121,7 @@ export default function StudentEntriesTab({ date, refreshKey, students, students
   const submit = async (values: EntriesValues) => {
     setFormError(null)
     try {
-      await saveActivities(values.entries.map((e) => toActivityPayload(e, date)))
+      await saveActivities(values.entries.map((e) => toActivityPayload(e, date)), teacherId || undefined)
       toast.success(values.entries.length === 1 ? 'Activity saved.' : `${values.entries.length} activities saved.`)
       saved.reload()
     } catch (err) {
@@ -167,7 +171,7 @@ export default function StudentEntriesTab({ date, refreshKey, students, students
       return null
     }
     try {
-      const [rec] = await saveActivities([toActivityPayload(form.getValues(entryPath(i)), date)])
+      const [rec] = await saveActivities([toActivityPayload(form.getValues(entryPath(i)), date)], teacherId || undefined)
       if (!rec?.id) throw new Error('No id returned')
       form.setValue(`${entryPath(i)}.id`, rec.id)
       form.resetField(entryPath(i), { defaultValue: form.getValues(entryPath(i)) })
@@ -231,6 +235,7 @@ export default function StudentEntriesTab({ date, refreshKey, students, students
           const id = form.getValues(`${entryPath(i)}.id`)
           const studentId = form.getValues(`${entryPath(i)}.student_id`)
           const m = id ? meta[id] : undefined
+          const entryStudent = studentId !== '' ? students.find((s) => s.id === studentId) : undefined
           return (
             <EntryCard
               key={f.id}
@@ -242,6 +247,7 @@ export default function StudentEntriesTab({ date, refreshKey, students, students
               review={m?.review ?? null}
               attachments={m?.attachments ?? []}
               canDeleteAttachments={canDeleteAttachments}
+              hasTeacher={isStaff ? entryStudent?.has_teacher : undefined}
               uploading={uploadingIndex === i}
               deletingAttachmentId={deletingAttachment}
               disabled={busy || studentsLoading}
